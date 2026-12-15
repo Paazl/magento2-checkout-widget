@@ -18,4 +18,14 @@
         <plugin name="paazl_checkoutwidget"
                 type="Paazl\CheckoutWidget\Plugin\Quote\CartTotalRepositoryPlugin"/>
     </type>
+
+    <type name="Magento\CustomerGraphQl\Model\Customer\CreateCustomerAccount">
+        <plugin name="paazl_protect_customer_tag"
+                type="Paazl\CheckoutWidget\Plugin\CustomerGraphQl\ProtectCustomerTag"/>
+    </type>
+
+    <type name="Magento\CustomerGraphQl\Model\Customer\UpdateCustomerAccount">
+        <plugin name="paazl_protect_customer_tag"
+                type="Paazl\CheckoutWidget\Plugin\CustomerGraphQl\ProtectCustomerTag"/>
+    </type>
 </config>

@@ -313,7 +313,7 @@
                 <field id="customer_tag_attribute" translate="label comment" type="select" sortOrder="770" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Customer Tag Attribute</label>
                     <source_model>Paazl\CheckoutWidget\Model\System\Config\Source\CustomerAttributes</source_model>
-                    <comment><![CDATA[Customer attribute that holds the tags. The module ships a "Paazl Customer Tags" attribute (comma-separated, admin-only); select a different text, select or multiselect attribute to reuse an existing one.]]></comment>
+                    <comment><![CDATA[Customer attribute that holds the tags. The module ships a "Paazl Customer Tags" attribute (comma-separated, admin-only); select a different text, select or multiselect attribute to reuse an existing one. Only the attribute of the module is protected: Magento lets customers change any other customer attribute of their own account through its API.]]></comment>
                     <depends>
                         <field id="customer_tag_enabled">1</field>
                     </depends>
