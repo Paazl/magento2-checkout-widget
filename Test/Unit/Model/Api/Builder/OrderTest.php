@@ -93,9 +93,73 @@ class OrderTest extends UnitTestCase
         $this->assertEquals($expect, $result);
     }
 
+    public function testParseAddressWithSeparateHouseNumberExtension()
+    {
+        $this->configMock->method('housenumberExtensionOnThirdStreet')->willReturn(true);
+        $address = $this->createMock(Address::class);
+        $address->method('getStreet')->willReturn([' street ', ' 65 ', ' bus 101 ']);
+
+        $this->assertSame(
+            ['street' => 'street', 'houseNumber' => '65', 'houseNumberExtension' => 'bus 101'],
+            $this->entity->parseAddress($address)
+        );
+    }
+
     public function parseAddressProvider(): array
     {
         return [
+            [
+                ['Route 66 Box Road 10'],
+                ['street' => 'Route 66 Box Road', 'houseNumber' => '10', 'houseNumberExtension' => '']
+            ],
+            [
+                ['Route 66 Bus Road 10'],
+                ['street' => 'Route 66 Bus Road', 'houseNumber' => '10', 'houseNumberExtension' => '']
+            ],
+            [
+                ['street', '65', 'bus 101, app 1 box 2'],
+                ['street' => 'street', 'houseNumber' => '65', 'houseNumberExtension' => 'bus 101, app 1 box 2']
+            ],
+            [
+                ['street 65 bus 101 box 2'],
+                ['street' => 'street', 'houseNumber' => '65', 'houseNumberExtension' => 'bus 101 box 2']
+            ],
+            [
+                ['Laan 1940–1945 37 bus 101 box 2'],
+                ['street' => 'Laan 1940–1945', 'houseNumber' => '37', 'houseNumberExtension' => 'bus 101 box 2']
+            ],
+            [
+                ['street', '10 bus 5'],
+                ['street' => 'street', 'houseNumber' => '10', 'houseNumberExtension' => 'bus 5']
+            ],
+            [
+                ['street', '65', 'bus 101'],
+                ['street' => 'street', 'houseNumber' => '65', 'houseNumberExtension' => 'bus 101']
+            ],
+            [
+                ['street 5 bus 1'],
+                ['street' => 'street', 'houseNumber' => '5', 'houseNumberExtension' => 'bus 1']
+            ],
+            [
+                ['street', '65', 'bus 101, app 1'],
+                ['street' => 'street', 'houseNumber' => '65', 'houseNumberExtension' => 'bus 101, app 1']
+            ],
+            [
+                ['saint sir street', '37', 'Bus 1'],
+                ['street' => 'saint sir street', 'houseNumber' => '37', 'houseNumberExtension' => 'Bus 1']
+            ],
+            [
+                ['street 10 box 5'],
+                ['street' => 'street', 'houseNumber' => '10', 'houseNumberExtension' => 'box 5']
+            ],
+            [
+                ['street 10 BOX 101'],
+                ['street' => 'street', 'houseNumber' => '10', 'houseNumberExtension' => 'BOX 101']
+            ],
+            [
+                ['Laan 1940–1945 37 bus 101'],
+                ['street' => 'Laan 1940–1945', 'houseNumber' => '37', 'houseNumberExtension' => 'bus 101']
+            ],
             [
                 ['Baker str', '221', 'b'],
                 ['street' => 'Baker str', 'houseNumber' => '221', 'houseNumberExtension' => 'b']
