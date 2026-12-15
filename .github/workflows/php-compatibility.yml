@@ -1,0 +1,48 @@
+name: PHP Compatibility
+on:
+  pull_request:
+    paths:
+      - '**/*.php'
+      - '**/*.phtml'
+
+permissions:
+  contents: read
+
+jobs:
+  php-compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+          coverage: none
+
+      # dev-develop carries the PHP 8.4 to 8.6 sniffs; pinned to a commit until a 10.x release ships them.
+      - name: Install PHPCompatibility
+        run: |
+          mkdir -p "$RUNNER_TEMP/phpcs"
+          cd "$RUNNER_TEMP/phpcs"
+          composer init --no-interaction --name=tmp/phpcs
+          composer config minimum-stability dev
+          composer config prefer-stable true
+          composer config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer require --no-interaction --no-progress \
+            "phpcompatibility/php-compatibility:dev-develop#9937b9fba0505bc29d8d8ef1f52488b3105e0bdb"
+
+      # testVersion: lower bound = composer.json require.php, upper bound = the newest PHP that
+      # PHPCompatibility knows, so a deprecation is known before the PHP release that enforces it.
+      # PHP 8.6 adds the form feed to the default character set of trim(). No trim() in the module
+      # depends on that, and a finding on every call would drown the ones that matter, so that sniff
+      # is excluded.
+      - name: Run PHPCompatibility
+        run: |
+          "$RUNNER_TEMP/phpcs/vendor/bin/phpcs" \
+            --standard=PHPCompatibility \
+            --runtime-set testVersion 7.4-8.6 \
+            --exclude=PHPCompatibility.ParameterValues.NewTrimCharactersDefault \
+            --extensions=php,phtml \
+            --ignore='*/vendor/*,*/node_modules/*' \
+            -s .

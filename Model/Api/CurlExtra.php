@@ -107,7 +107,8 @@ class CurlExtra extends Curl
         }
 
         if (PHP_VERSION_ID < 80000) {
-            // phpcs:ignore Magento2.Functions.DiscouragedFunction
+            // Only reached on PHP 7.4, where the handle still has to be closed.
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction, PHPCompatibility.FunctionUse.RemovedFunctions
             curl_close($this->_ch);
         }
     }
