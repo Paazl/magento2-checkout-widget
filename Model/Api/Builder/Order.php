@@ -182,7 +182,10 @@ class Order
         $houseExtensionPattern = '(?<houseNumber>\d{1,5})[[:punct:]\-\/\s]*(?<houseNumberExtension>[^[:space:]]{1,2})?';
         $streetPattern = '(?<street>.+)';
 
+        $boxExtensionPattern = '(?<houseNumber>\d{1,5})\s+(?<houseNumberExtension>(?i:bus|box)\s+\d.*)';
+
         $patterns = [
+            "~^(?<street>.+?)\s+{$boxExtensionPattern}$~u",
             "/^{$streetPattern}[\s[:space:]]+{$houseExtensionPattern}$/",
             "/^{$houseExtensionPattern}[\s[:space:]]+{$streetPattern}$/",
         ];

@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!--
+  ~ Copyright © Paazl. All rights reserved.
+  ~ See COPYING.txt for license details.
+  -->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Webapi\ServiceInputProcessor">
+        <plugin name="paazl_protect_customer_tag"
+                type="Paazl\CheckoutWidget\Plugin\Webapi\ProtectCustomerTag"/>
+    </type>
+</config>

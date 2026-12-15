@@ -18,4 +18,9 @@
         <plugin name="paazl_checkoutwidget"
                 type="Paazl\CheckoutWidget\Plugin\Quote\CartTotalRepositoryPlugin"/>
     </type>
+
+    <type name="Magento\Framework\Webapi\ServiceInputProcessor">
+        <plugin name="paazl_protect_customer_tag"
+                type="Paazl\CheckoutWidget\Plugin\Webapi\ProtectCustomerTag"/>
+    </type>
 </config>
