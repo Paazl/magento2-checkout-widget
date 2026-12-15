@@ -7,25 +7,43 @@ declare(strict_types=1);
 
 namespace Paazl\CheckoutWidget\Test\Unit\Model\System\Config\Backend;
 
+use Magento\Framework\App\Cache\TypeListInterface;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Event\ManagerInterface as EventManager;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Model\Context;
+use Magento\Framework\Registry;
 use Magento\Framework\Serialize\Serializer\Json;
 use Paazl\CheckoutWidget\Model\DeliveryMatrix\Letter;
 use Paazl\CheckoutWidget\Model\System\Config\Backend\CustomerTagMatrix;
-use Paazl\CheckoutWidget\Test\Unit\UnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
 
-class CustomerTagMatrixTest extends UnitTestCase
+class CustomerTagMatrixTest extends TestCase
 {
     /**
      * @var CustomerTagMatrix
      */
     private $backend;
 
-    protected function setUpWithoutVoid()
+    protected function setUp(): void
     {
-        $this->backend = $this->objectManager->getObject(CustomerTagMatrix::class, [
-            'letter' => new Letter(),
-            'serializer' => new Json(),
-        ]);
+        // Built by hand: getObject() of Magento 2.4.7 and 2.4.8 cannot build the context of a model on
+        // the PHPUnit version of this suite, where TestCase::getMockBuilder() is protected.
+        $context = $this->createMock(Context::class);
+        $context->method('getEventDispatcher')->willReturn($this->createMock(EventManager::class));
+
+        $this->backend = new CustomerTagMatrix(
+            $context,
+            $this->createMock(Registry::class),
+            $this->createMock(ScopeConfigInterface::class),
+            $this->createMock(TypeListInterface::class),
+            new Letter(),
+            null,
+            null,
+            [],
+            new Json()
+        );
     }
 
     public function testRowsAreNormalizedAndSerialized()
