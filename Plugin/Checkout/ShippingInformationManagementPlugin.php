@@ -27,6 +27,7 @@ use Paazl\CheckoutWidget\Model\Api\Field\DeliveryType;
 use Paazl\CheckoutWidget\Model\Quote\Totals\AppendShippingMethods;
 use Paazl\CheckoutWidget\Model\Config;
 use Paazl\CheckoutWidget\Model\ExtInfoHandler;
+use Paazl\CheckoutWidget\Model\Quote\DefaultSelectionResolver;
 use Paazl\CheckoutWidget\Model\Quote\MissingSelectionResolver;
 
 /**
@@ -87,6 +88,11 @@ class ShippingInformationManagementPlugin
     private $missingSelectionResolver;
 
     /**
+     * @var DefaultSelectionResolver
+     */
+    private $defaultSelectionResolver;
+
+    /**
      * ShippingInformationManagementPlugin constructor.
      *
      * @param PaazlApiFactory                   $paazlApiFactory
@@ -99,6 +105,7 @@ class ShippingInformationManagementPlugin
      * @param Config                            $config
      * @param ExtInfoHandler                    $extInfoHandler
      * @param MissingSelectionResolver          $missingSelectionResolver
+     * @param DefaultSelectionResolver          $defaultSelectionResolver
      */
     public function __construct(
         PaazlApiFactory $paazlApiFactory,
@@ -110,7 +117,8 @@ class ShippingInformationManagementPlugin
         AppendShippingMethods $appendShippingMethods,
         Config $config,
         ExtInfoHandler $extInfoHandler,
-        MissingSelectionResolver $missingSelectionResolver
+        MissingSelectionResolver $missingSelectionResolver,
+        DefaultSelectionResolver $defaultSelectionResolver
     ) {
         $this->paazlApiFactory = $paazlApiFactory;
         $this->referenceBuilder = $referenceBuilder;
@@ -122,6 +130,7 @@ class ShippingInformationManagementPlugin
         $this->config = $config;
         $this->extInfoHandler = $extInfoHandler;
         $this->missingSelectionResolver = $missingSelectionResolver;
+        $this->defaultSelectionResolver = $defaultSelectionResolver;
     }
 
     /**
@@ -182,7 +191,7 @@ class ShippingInformationManagementPlugin
             }
 
             $this->checkoutInfoToQuote->process($quote);
-            $this->assertDeliveryOptionSelected($quote);
+            $this->assertDeliveryOptionSelected($quote, $addressInformation);
 
             // Force shipping rates to be recollected with new Paazl data
             $shippingAddress = $quote->getShippingAddress();
@@ -202,11 +211,16 @@ class ShippingInformationManagementPlugin
      * One-step checkouts save the address before an option is chosen, so they are skipped;
      * CartManagementPlugin still guards order placement there.
      *
-     * @param Quote $quote
+     * Express checkouts never show the widget, so they can get the first option instead.
+     *
+     * @param Quote                        $quote
+     * @param ShippingInformationInterface $addressInformation
      * @throws LocalizedException
      */
-    private function assertDeliveryOptionSelected(Quote $quote): void
-    {
+    private function assertDeliveryOptionSelected(
+        Quote $quote,
+        ShippingInformationInterface $addressInformation
+    ): void {
         if ($this->config->saveShippingInformationInstantly($quote->getStoreId())) {
             return;
         }
@@ -216,11 +230,31 @@ class ShippingInformationManagementPlugin
             return;
         }
 
+        if ($this->config->useDefaultOptionForExpress($quote->getStoreId())
+            && !$this->isWidgetShown($addressInformation)
+            && $this->defaultSelectionResolver->apply($quote, $addressInformation->getShippingAddress())
+        ) {
+            return;
+        }
+
         if ($this->missingSelectionResolver->isAllowedWithoutSelection($quote)) {
             return;
         }
 
         throw new LocalizedException(__('Please select a delivery option.'));
+    }
+
+    /**
+     * Whether the customer could choose an option; set by payload-extender-mixin.js.
+     *
+     * @param ShippingInformationInterface $addressInformation
+     * @return bool
+     */
+    private function isWidgetShown(ShippingInformationInterface $addressInformation): bool
+    {
+        $extensionAttributes = $addressInformation->getExtensionAttributes();
+
+        return $extensionAttributes && $extensionAttributes->getPaazlWidgetShown();
     }
 
     /**
