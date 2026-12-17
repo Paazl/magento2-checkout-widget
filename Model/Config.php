@@ -694,6 +694,17 @@ class Config
     }
 
     /**
+     * Whether express checkouts, which skip the widget, get the first shipping option
+     *
+     * @param null|Store|int|string $store
+     * @return bool
+     */
+    public function useDefaultOptionForExpress($store = null): bool
+    {
+        return (bool)$this->getValue(self::API_CONFIG_PATH . '/express_default_shipping_option', $store);
+    }
+
+    /**
      * @param null|Store|int|string $store
      * @return bool
      */

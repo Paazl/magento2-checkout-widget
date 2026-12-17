@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Paazl\CheckoutWidget\Test\Unit\Plugin\Checkout;
 
+use Magento\Checkout\Api\Data\ShippingInformationExtension;
 use Magento\Checkout\Api\Data\ShippingInformationInterface;
 use Magento\Checkout\Model\ShippingInformationManagement;
 use Magento\Framework\Exception\LocalizedException;
@@ -22,6 +23,7 @@ use Paazl\CheckoutWidget\Model\Api\Processor\CheckoutInfoToQuote;
 use Paazl\CheckoutWidget\Model\Carrier\Paazlshipping;
 use Paazl\CheckoutWidget\Model\Config;
 use Paazl\CheckoutWidget\Model\ExtInfoHandler;
+use Paazl\CheckoutWidget\Model\Quote\DefaultSelectionResolver;
 use Paazl\CheckoutWidget\Model\Quote\MissingSelectionResolver;
 use Paazl\CheckoutWidget\Model\Quote\Totals\AppendShippingMethods;
 use Paazl\CheckoutWidget\Model\ShippingInfo;
@@ -47,6 +49,11 @@ class ShippingInformationManagementPluginTest extends UnitTestCase
      * @var MissingSelectionResolver|Stub
      */
     private $missingSelectionResolver;
+
+    /**
+     * @var DefaultSelectionResolver|Stub
+     */
+    private $defaultSelectionResolver;
 
     /**
      * @var ShippingInformationInterface|Stub
@@ -79,6 +86,7 @@ class ShippingInformationManagementPluginTest extends UnitTestCase
         $this->config = $this->createStub(Config::class);
         $this->extInfoHandler = $this->createStub(ExtInfoHandler::class);
         $this->missingSelectionResolver = $this->createStub(MissingSelectionResolver::class);
+        $this->defaultSelectionResolver = $this->createStub(DefaultSelectionResolver::class);
 
         $this->entity = new ShippingInformationManagementPlugin(
             $paazlApiFactory,
@@ -90,7 +98,8 @@ class ShippingInformationManagementPluginTest extends UnitTestCase
             $this->createStub(AppendShippingMethods::class),
             $this->config,
             $this->extInfoHandler,
-            $this->missingSelectionResolver
+            $this->missingSelectionResolver,
+            $this->defaultSelectionResolver
         );
     }
 
@@ -135,5 +144,48 @@ class ShippingInformationManagementPluginTest extends UnitTestCase
         $this->missingSelectionResolver->method('isAllowedWithoutSelection')->willReturn(false);
 
         $this->assertNull($this->save());
+    }
+
+    public function testExpressCheckoutGetsDefaultOption()
+    {
+        $this->config->method('useDefaultOptionForExpress')->willReturn(true);
+        $this->defaultSelectionResolver->method('apply')->willReturn(true);
+
+        $this->assertNull($this->save());
+    }
+
+    public function testExpressCheckoutIsRejectedWhenSettingIsDisabled()
+    {
+        $this->config->method('useDefaultOptionForExpress')->willReturn(false);
+        $this->defaultSelectionResolver->method('apply')->willReturn(true);
+
+        $this->expectException(LocalizedException::class);
+        $this->save();
+    }
+
+    public function testExpressCheckoutIsRejectedWithoutDefaultOption()
+    {
+        $this->config->method('useDefaultOptionForExpress')->willReturn(true);
+        $this->defaultSelectionResolver->method('apply')->willReturn(false);
+
+        $this->expectException(LocalizedException::class);
+        $this->save();
+    }
+
+    public function testCustomerWhoSawTheWidgetGetsNoDefaultOption()
+    {
+        $this->config->method('useDefaultOptionForExpress')->willReturn(true);
+        $this->defaultSelectionResolver->method('apply')->willReturn(true);
+        // The class generated for unit tests lacks the attributes of extension_attributes.xml
+        $extensionAttributes = new class extends ShippingInformationExtension {
+            public function getPaazlWidgetShown()
+            {
+                return true;
+            }
+        };
+        $this->addressInformation->method('getExtensionAttributes')->willReturn($extensionAttributes);
+
+        $this->expectException(LocalizedException::class);
+        $this->save();
     }
 }
