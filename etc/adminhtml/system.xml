@@ -191,6 +191,15 @@
                         <field id="active">1</field>
                     </depends>
                 </field>
+                <field id="express_default_shipping_option" translate="label comment" type="select" sortOrder="495" showInDefault="1"
+                       showInWebsite="1" showInStore="1">
+                    <label>Use first shipping option for express checkout</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Express payment buttons, for example on the cart page, skip the Paazl widget. Select the first home delivery option for these orders. This also applies to any other checkout that doesn't report that the widget was shown. Has no effect when a one step checkout is used. When off, these orders are refused until an option is selected.</comment>
+                    <depends>
+                        <field id="active">1</field>
+                    </depends>
+                </field>
                 <field id="heading_attributes" translate="label comment" type="text" sortOrder="500" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Product Attributes</label>
                     <frontend_model>Paazl\CheckoutWidget\Block\Adminhtml\Paazl\Heading</frontend_model>
